@@ -119,6 +119,9 @@ class Compiler(compiler.Compiler):
         cc.inherit(self)
         return cc
 
+    def __deepcopy__(self, memo):
+        return self.clone()
+
     @staticmethod
     def GetVersionFromVS(vs_version):
         vs_version = int(vs_version)
