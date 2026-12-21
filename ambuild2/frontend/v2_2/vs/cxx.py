@@ -115,6 +115,7 @@ class Compiler(compiler.Compiler):
 
     def clone(self):
         cc = Compiler(self.vendor, self.target.arch)
+        cc.target = self.target
         cc.inherit(self)
         return cc
 
