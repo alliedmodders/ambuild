@@ -148,7 +148,7 @@ def export_configuration_user_props(node, xml):
 def export_configuration_paths(node, xml):
     for builder in node.project.builders_:
         condition = condition_for(builder)
-        xml.tag('OutDir', "$(ProjectName) - $(Configuration)\\", Condition = condition)
+        xml.tag('OutDir', builder.localFolder + '\\', Condition = condition)
         xml.tag('IntDir', "$(ProjectName) - $(Configuration)\\", Condition = condition)
         if '/INCREMENTAL:NO' not in builder.compiler.linkflags and '/INCREMENTAL:NO' not in builder.compiler.postlink:
             xml.tag('LinkIncremental', 'true', Condition = condition)
