@@ -324,9 +324,8 @@ def export_configuration_options(node, xml, builder):
                 if m is not None:
                     machine = m.group(1)
             else:
-                local_path = os.path.join(node.context.buildFolder, builder.localFolder)
-                local_path = os.path.relpath(flag.path, local_path)
-                libs.append(local_path)
+                project_folder = os.path.dirname(node.path) or os.curdir
+                libs.append(os.path.relpath(flag.path, project_folder))
 
         if '/WX' in link_flags:
             xml.tag('TreatLinkerWarningAsErrors', 'true')
