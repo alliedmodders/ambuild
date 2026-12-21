@@ -92,7 +92,7 @@ def export_body(cm, node, xml):
         pass
 
     for builder in node.project.builders_:
-        custom_tools_list = custom_tools.find_custom_tools(builder)
+        custom_tools_list = custom_tools.find_custom_tools(node, builder)
         custom_tools.add_custom_tool_output_files(node, xml, builder, custom_tools_list)
 
 def get_target_platform(builder):
@@ -153,7 +153,7 @@ def export_configuration_paths(node, xml):
         if '/INCREMENTAL:NO' not in builder.compiler.linkflags and '/INCREMENTAL:NO' not in builder.compiler.postlink:
             xml.tag('LinkIncremental', 'true', Condition = condition)
         xml.tag('TargetName', builder.name_, Condition = condition)
-        if hasattr(builder, 'custom') and len(builder.custom) >= 1:
+        if custom_tools.find_custom_tools(node, builder):
             xml.tag('CustomBuildBeforeTargets', "PreBuildEvent", Condition = condition)
 
 def sanitize_val_defines(defines):
@@ -192,7 +192,7 @@ def export_configuration_options(node, xml, builder):
         else:
             includes.append(include)
 
-    custom_tools_list = custom_tools.find_custom_tools(builder)
+    custom_tools_list = custom_tools.find_custom_tools(node, builder)
     includes = custom_tools.add_custom_tool_include_paths(includes, node, builder,
                                                           custom_tools_list)
 
@@ -352,8 +352,11 @@ def export_source_files(node, xml):
     files = {}
     all_builders = set()
     for builder in node.project.builders_:
-        for source in builder.sources:
-            file = os.path.join(node.context.currentSourcePath, source)
+        sources = [(node.context, source) for source in builder.sources]
+        for module in builder.modules:
+            sources += [(module.context, source) for source in module.sources]
+        for context, source in sources:
+            file = os.path.join(context.currentSourcePath, source)
             builders = files.setdefault(file, set())
             builders.add(builder)
         all_builders.add(builder)

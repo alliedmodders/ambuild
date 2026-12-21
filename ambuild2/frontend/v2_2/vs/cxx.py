@@ -156,6 +156,7 @@ class BinaryBuilder(object):
         self.project_ = project
         self.compiler = compiler
         self.sources = []
+        self.modules = []
         self.include_hotlist = []
         self.name_ = name
         self.tag_ = tag
@@ -175,7 +176,18 @@ class BinaryBuilder(object):
         return self.buildOutputName(self.name_)
 
     def Module(self, context, name):
-        return self
+        module = Module(context, self.compiler, name)
+        self.modules.append(module)
+        return module
+
+class Module(object):
+    def __init__(self, context, compiler, name):
+        super(Module, self).__init__()
+        self.context = context
+        self.compiler = compiler
+        self.name = name
+        self.sources = []
+        self.custom = []
 
 class Program(BinaryBuilder):
     def __init__(self, project, compiler, name, tag):

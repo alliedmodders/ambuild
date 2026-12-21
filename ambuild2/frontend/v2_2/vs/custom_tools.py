@@ -18,31 +18,35 @@ import os
 from ambuild2.frontend.v2_2.tools.fxc import FxcJob
 from ambuild2.frontend.v2_2.tools.protoc import ProtocJob
 
-def find_custom_tools(builder):
-    """Find custom tools in the builder and return a list of (tool_type, cmd) tuples."""
+def find_custom_tools(node, builder):
+    """Find custom tools in the builder and return a list of (tool_type, cmd, context) tuples."""
     custom_tools = []
 
-    for cmd in getattr(builder, 'custom', []):
+    commands = [(cmd, node.context) for cmd in getattr(builder, 'custom', [])]
+    for module in builder.modules:
+        commands += [(cmd, module.context) for cmd in module.custom]
+
+    for cmd, context in commands:
         cmd_type = type(cmd).__name__
 
         if cmd_type == 'ProtocJob':
-            custom_tools.append(('protoc', cmd))
+            custom_tools.append(('protoc', cmd, context))
         elif cmd_type == 'FxcJob':
-            custom_tools.append(('fxc', cmd))
+            custom_tools.append(('fxc', cmd, context))
         elif hasattr(cmd, 'tool'):
             tool_data = cmd
             if hasattr(tool_data, 'data'):
                 data_type = type(tool_data.data).__name__
                 if data_type == 'FxcJob':
-                    custom_tools.append(('fxc', tool_data))
+                    custom_tools.append(('fxc', tool_data, context))
                 elif data_type == 'ProtocJob':
-                    custom_tools.append(('protoc', tool_data))
+                    custom_tools.append(('protoc', tool_data, context))
 
     return custom_tools
 
 def add_custom_tool_include_paths(includes, node, builder, custom_tools):
     """Add include paths for custom tools to the includes list."""
-    for tool_type, tool_data in custom_tools:
+    for tool_type, tool_data, context in custom_tools:
         if tool_type == 'protoc':
             output_folder = os.path.join(builder.localFolder)
             if output_folder not in includes:
@@ -62,7 +66,7 @@ def add_custom_tool_prebuild_events(xml, node, builder, custom_tools):
     commands = []
     source_paths = []
     output_paths = []
-    for tool_type, tool_data in custom_tools:
+    for tool_type, tool_data, context in custom_tools:
         if tool_type == 'fxc':
             if isinstance(tool_data, FxcJob):
                 fxc_data = tool_data
@@ -75,7 +79,7 @@ def add_custom_tool_prebuild_events(xml, node, builder, custom_tools):
                 profile = shader['profile']
                 entrypoint = shader.get('entry', 'main')
 
-                sourceFile = os.path.join(node.context.currentSourcePath, source)
+                sourceFile = os.path.join(context.currentSourcePath, source)
                 output_file = '{0}.{1}.{2}.h'.format(
                     os.path.basename(source).rsplit('.', 1)[0], var_prefix, entrypoint)
 
@@ -115,12 +119,12 @@ def add_custom_tool_prebuild_events(xml, node, builder, custom_tools):
 
             for source in protoc_data.sources:
                 if not os.path.isabs(source):
-                    source = os.path.join(node.context.currentSourcePath, source)
+                    source = os.path.join(context.currentSourcePath, source)
 
                 include_args = ['--proto_path="{0}"'.format(os.path.dirname(source))]
                 for include in protoc_data.protoc.includes + ['.']:
                     if not os.path.isabs(include):
-                        include = os.path.join(node.context.currentSourcePath, include)
+                        include = os.path.join(context.currentSourcePath, include)
                     include_args.append('-I="{0}"'.format(include))
 
                 output_folder = os.path.join(builder.localFolder)
@@ -153,7 +157,7 @@ def add_custom_tool_output_files(node, xml, builder, custom_tools):
 
     generated_files = []
 
-    for tool_type, tool_data in custom_tools:
+    for tool_type, tool_data, context in custom_tools:
         if tool_type == 'fxc':
             if isinstance(tool_data, FxcJob):
                 fxc_data = tool_data
